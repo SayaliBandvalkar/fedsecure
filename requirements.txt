@@ -1,0 +1,9 @@
+﻿asgiref==3.11.1
+Django==4.2.29
+dj-database-url==2.1.0
+gunicorn==21.2.0
+psycopg2-binary==2.9.10
+python-dotenv==1.0.1
+sqlparse==0.5.5
+tzdata==2026.1
+whitenoise==6.12.0
