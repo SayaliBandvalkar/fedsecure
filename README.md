@@ -109,8 +109,8 @@ docker compose up --build
 
 - **Everyone signs in on one page:** http://127.0.0.1:8000/login/
   - the **admin** goes straight to the Admin Panel (full control: add, edit, delete);
-  - **analysts / clients** go to the app dashboard and are **view-only**: they can see everything,
-    but Simulate Attack, Add Node and Run Training are hidden, and the server refuses those actions.
+  - **analysts / clients** go to the app dashboard and can use all of it (Simulate Attack, Add Node,
+    Run Training, Detection…). The Admin Panel is hidden from them ("Page not found").
 
 ### 🛠️ Admin panel (admin only)
 - Only the **admin** (superuser) account can open the admin panel. For analysts, clients and logged-out

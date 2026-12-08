@@ -34,15 +34,13 @@
 </style>
 {% endblock %}
 
-{% block topbar_actions %}{% if not can_edit %}<span class="badge badge-blue" title="Your account can view everything but only the admin can make changes">👁 View only</span>{% endif %}{% endblock %}
-
 {% block content %}
 
 <!-- Training Control Panel -->
 <div class="training-panel">
   <div class="training-panel-title">⚡ Launch Federated Training</div>
   <p style="font-size:13px;color:var(--text3);margin-bottom:16px">
-    {% if can_edit %}Click <strong style="color:var(--text)">Start Training</strong> to simulate a federated learning session.{% else %}This is how a federated learning session works:{% endif %}
+    Click <strong style="color:var(--text)">Start Training</strong> to simulate a federated learning session.
     Each round: clients train locally → send gradients → server aggregates → global model improves.
   </p>
   <div class="rounds-config">
@@ -54,12 +52,7 @@
         <span style="color:var(--text3);font-size:13px">rounds</span>
       </div>
     </div>
-    {% if can_edit %}
     <button class="btn btn-primary" id="trainBtn" onclick="startTraining()">▶ Start Federated Training</button>
-    {% else %}
-    <div style="font-size:13px;color:var(--text3);max-width:320px">👁 <strong style="color:var(--text)">View only.</strong>
-      Training can only be started by the admin. You can follow every round's results below.</div>
-    {% endif %}
   </div>
 
   <div class="progress-section" id="progressSection">
@@ -137,7 +130,7 @@
   </div>
   {% else %}
   <div style="text-align:center;padding:40px;color:var(--text3)">
-    No training rounds yet.{% if can_edit %} Click <strong style="color:var(--accent)">Start Federated Training</strong> above.{% endif %}
+    No training rounds yet. Click <strong style="color:var(--accent)">Start Federated Training</strong> above.
   </div>
   {% endif %}
 </div>
@@ -145,6 +138,18 @@
 
 {% block extra_js %}
 <script>
+// Training log messages: defined first so "Run Training" works even if the chart library fails to load
+const logLines = [
+  {text:'[FedSecure] Initializing federated learning session...', cls:'info'},
+  {text:'[Server] Global model initialized with random weights', cls:'info'},
+  {text:'[Privacy] Differential privacy noise ε=1.0 applied', cls:'info'},
+  {text:'[Client 1] Local training started (5240 samples)', cls:''},
+  {text:'[Client 2] Local training started (4810 samples)', cls:''},
+  {text:'[Client 3] Local training started (6100 samples)', cls:''},
+  {text:'[Server] Aggregating model updates via FedAvg...', cls:'warn'},
+  {text:'[Server] Round complete — global model updated', cls:'success'},
+];
+
 const roundLabels = {{ round_labels|safe }};
 const roundAccuracies = {{ round_accuracies|safe }};
 const roundPrecision = {{ round_precision|safe }};
@@ -179,17 +184,6 @@ new Chart(document.getElementById('prChart'), {
   options: {responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{padding:12,font:{size:11}}}},
     scales:{y:{min:70,max:100,grid:{color:'rgba(255,255,255,0.05)'}},x:{grid:{color:'rgba(255,255,255,0.03)'}}}}
 });
-
-const logLines = [
-  {text:'[FedSecure] Initializing federated learning session...', cls:'info'},
-  {text:'[Server] Global model initialized with random weights', cls:'info'},
-  {text:'[Privacy] Differential privacy noise ε=1.0 applied', cls:'info'},
-  {text:'[Client 1] Local training started (5240 samples)', cls:''},
-  {text:'[Client 2] Local training started (4810 samples)', cls:''},
-  {text:'[Client 3] Local training started (6100 samples)', cls:''},
-  {text:'[Server] Aggregating model updates via FedAvg...', cls:'warn'},
-  {text:'[Server] Round complete — global model updated', cls:'success'},
-];
 
 async function startTraining(){
   const rounds = parseInt(document.getElementById('roundsSlider').value);
