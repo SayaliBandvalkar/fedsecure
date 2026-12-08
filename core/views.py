@@ -31,7 +31,7 @@ def to_js(value):
 def login_view(request):
     # One login page for everyone:
     #   - the website admin (superuser) goes to the Admin Panel,
-    #   - analysts / clients go to the dashboard (view-only).
+    #   - analysts / clients go to the app dashboard (the Admin Panel is hidden from them).
     if request.user.is_authenticated:
         return redirect(_home_for(request.user, request.GET.get('next')))
 
@@ -60,19 +60,6 @@ def _home_for(user, next_url=None):
             return next_url
     return '/admin/' if user.is_superuser else '/dashboard/'
 
-
-def admin_only(view):
-    """Analysts / clients are view-only: only the admin may change data."""
-    from functools import wraps
-
-    @wraps(view)
-    def wrapped(request, *args, **kwargs):
-        if not request.user.is_superuser:
-            msg = 'View-only account: only the admin can make changes.'
-            return JsonResponse({'success': False, 'status': 'error', 'error': msg, 'message': msg},
-                                status=403)
-        return view(request, *args, **kwargs)
-    return wrapped
 
 
 def _demo_login():
@@ -291,7 +278,6 @@ def performance(request):
 
 @login_required
 @require_POST
-@admin_only
 def api_run_training(request):
     try:
         data = json.loads(request.body)
@@ -335,7 +321,6 @@ def api_dashboard_stats(request):
 
 @login_required
 @require_POST
-@admin_only
 def api_add_client(request):
     try:
         data = json.loads(request.body)
@@ -356,7 +341,6 @@ def api_add_client(request):
 
 @login_required
 @require_POST
-@admin_only
 def api_simulate_attack(request):
     """Simulate a random attack on a random client"""
     clients = ClientNode.objects.filter(status='active')

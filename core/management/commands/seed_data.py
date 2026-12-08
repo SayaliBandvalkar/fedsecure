@@ -60,6 +60,6 @@ class Command(BaseCommand):
         self.stdout.write('='*50)
         self.stdout.write('🔑 Login (demo passwords apply only when DEBUG=True):')
         self.stdout.write('   Admin:    admin / admin123   -> http://127.0.0.1:8000/login/ (opens the Admin Panel)')
-        self.stdout.write('   Analyst:  analyst / analyst123 -> http://127.0.0.1:8000/login/ (view-only)')
+        self.stdout.write('   Analyst:  analyst / analyst123 -> http://127.0.0.1:8000/login/')
         self.stdout.write('🌐 Start server: python manage.py runserver')
         self.stdout.write('🔗 Open: http://127.0.0.1:8000/')
