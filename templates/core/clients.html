@@ -4,7 +4,7 @@
 {% block page_sub %}Federated learning participant nodes{% endblock %}
 
 {% block topbar_actions %}
-<button class="btn btn-primary btn-sm" onclick="showAddModal()">+ Add Node</button>
+{% if can_edit %}<button class="btn btn-primary btn-sm" onclick="showAddModal()">+ Add Node</button>{% else %}<span class="badge badge-blue" title="Your account can view everything but only the admin can make changes">👁 View only</span>{% endif %}
 {% endblock %}
 
 {% block extra_head %}
@@ -124,7 +124,7 @@
   </div>
   {% empty %}
   <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text3)">
-    No client nodes yet. <button class="btn btn-primary btn-sm" onclick="showAddModal()" style="margin-left:10px">Add First Node</button>
+    No client nodes yet.{% if can_edit %} <button class="btn btn-primary btn-sm" onclick="showAddModal()" style="margin-left:10px">Add First Node</button>{% endif %}
   </div>
   {% endfor %}
 </div>
@@ -171,7 +171,8 @@
 </div>
 {% endif %}
 
-<!-- Add Client Modal -->
+<!-- Add Client Modal (admin only) -->
+{% if can_edit %}
 <div class="modal-overlay" id="addModal">
   <div class="modal">
     <button class="modal-close" onclick="hideAddModal()">✕</button>
@@ -190,6 +191,7 @@
     </div>
   </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -209,6 +211,7 @@ async function addNode(){
     showToast(r.message||'Error adding node','error');
   }
 }
-document.getElementById('addModal').addEventListener('click', function(e){ if(e.target===this) hideAddModal() });
+const addModalEl = document.getElementById('addModal');   // only present for the admin
+if (addModalEl) addModalEl.addEventListener('click', function(e){ if(e.target===this) hideAddModal() });
 </script>
 {% endblock %}

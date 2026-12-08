@@ -79,8 +79,8 @@ cp docker.env.example docker.env          # Linux / Mac
 docker compose up --build
 ```
 
-- App (analysts / clients): http://localhost:8000/login/
-- Admin panel: http://localhost:8000/admin/login/ with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `docker.env`
+- Login (everyone): http://localhost:8000/login/
+- Admin panel: sign in at http://localhost:8000/login/ with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `docker.env`
 - Stop: `Ctrl + C`, or `docker compose down`. Data is kept in the `pgdata` volume
   (`docker compose down -v` deletes it).
 - Check the database: `docker compose exec web python manage.py check_db`
@@ -107,13 +107,14 @@ docker compose up --build
 | Admin   | admin    | admin123   |
 | Analyst | analyst  | analyst123 |
 
-- **Analysts / clients** sign in on the app login page: http://127.0.0.1:8000/login/
-- **The website admin** signs in only on the Admin Panel login: http://127.0.0.1:8000/admin/login/
-  (the admin account is refused on the app login page)
+- **Everyone signs in on one page:** http://127.0.0.1:8000/login/
+  - the **admin** goes straight to the Admin Panel (full control: add, edit, delete);
+  - **analysts / clients** go to the app dashboard and are **view-only**: they can see everything,
+    but Simulate Attack, Add Node and Run Training are hidden, and the server refuses those actions.
 
 ### 🛠️ Admin panel (admin only)
 - Only the **admin** (superuser) account can open the admin panel. For analysts, clients and logged-out
-  visitors every `/admin/` page shows "Page not found"; only `/admin/login/` opens, for signing in.
+  visitors every `/admin/` page shows "Page not found" (the old `/admin/login/` address now sends you to `/login/`).
 - Admin accounts are hidden from the **Users** list (so they can't be edited or deleted by mistake);
   change the admin password with **🔑 Change Password** in the top bar.
 - After logging out (app or admin panel), pages are not kept by the browser, so **Back** returns to the login page.
@@ -122,7 +123,7 @@ docker compose up --build
 - Same design as the FedSecure app: sidebar menu, top bar, stat cards, coloured severity badges and status dots.
 - Extras: search boxes, filters, date navigation and bulk actions (tick rows, then e.g. set selected nodes
   Offline or set selected logs to Critical / High / Medium / Low).
-- Open it by going to `/admin/login/` and signing in as `admin`.
+- Open it by signing in as `admin` on the normal login page (`/login/`).
 - Adding a **Training session** with status *Pending* starts federated training immediately.
 
 ### ✅ Check the database

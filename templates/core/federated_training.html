@@ -34,13 +34,15 @@
 </style>
 {% endblock %}
 
+{% block topbar_actions %}{% if not can_edit %}<span class="badge badge-blue" title="Your account can view everything but only the admin can make changes">👁 View only</span>{% endif %}{% endblock %}
+
 {% block content %}
 
 <!-- Training Control Panel -->
 <div class="training-panel">
   <div class="training-panel-title">⚡ Launch Federated Training</div>
   <p style="font-size:13px;color:var(--text3);margin-bottom:16px">
-    Click <strong style="color:var(--text)">Start Training</strong> to simulate a federated learning session.
+    {% if can_edit %}Click <strong style="color:var(--text)">Start Training</strong> to simulate a federated learning session.{% else %}This is how a federated learning session works:{% endif %}
     Each round: clients train locally → send gradients → server aggregates → global model improves.
   </p>
   <div class="rounds-config">
@@ -52,7 +54,12 @@
         <span style="color:var(--text3);font-size:13px">rounds</span>
       </div>
     </div>
+    {% if can_edit %}
     <button class="btn btn-primary" id="trainBtn" onclick="startTraining()">▶ Start Federated Training</button>
+    {% else %}
+    <div style="font-size:13px;color:var(--text3);max-width:320px">👁 <strong style="color:var(--text)">View only.</strong>
+      Training can only be started by the admin. You can follow every round's results below.</div>
+    {% endif %}
   </div>
 
   <div class="progress-section" id="progressSection">
@@ -130,7 +137,7 @@
   </div>
   {% else %}
   <div style="text-align:center;padding:40px;color:var(--text3)">
-    No training rounds yet. Click <strong style="color:var(--accent)">Start Federated Training</strong> above.
+    No training rounds yet.{% if can_edit %} Click <strong style="color:var(--accent)">Start Federated Training</strong> above.{% endif %}
   </div>
   {% endif %}
 </div>

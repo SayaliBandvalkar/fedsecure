@@ -1,7 +1,7 @@
 # FedSecure + PostgreSQL with one command:
 #   1. copy docker.env.example to docker.env and set your passwords
 #   2. docker compose up --build
-#   3. open http://localhost:8000/login/  (admin: http://localhost:8000/admin/login/)
+#   3. open http://localhost:8000/login/  (admin signs in there too)
 
 services:
   db:

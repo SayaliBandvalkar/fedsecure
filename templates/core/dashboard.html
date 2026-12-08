@@ -4,8 +4,10 @@
 {% block page_sub %}Real-time federated intrusion detection overview{% endblock %}
 
 {% block topbar_actions %}
+{% if can_edit %}
 <button class="btn btn-ghost btn-sm" onclick="simulateAttack()">⚡ Simulate Attack</button>
 <button class="btn btn-primary btn-sm" onclick="window.location='/training/'">▶ Run Training</button>
+{% else %}<span class="badge badge-blue" title="Your account can view everything but only the admin can make changes">👁 View only</span>{% endif %}
 {% endblock %}
 
 {% block content %}
