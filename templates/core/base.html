@@ -271,12 +271,6 @@ tr:hover td{background:rgba(255,255,255,0.02);color:var(--text)}
     <a href="/performance/" class="nav-item {% if active_page == 'performance' %}active{% endif %}">
       <span class="nav-icon">📈</span> Model Performance
     </a>
-    {% if user.is_superuser %}
-    <div class="nav-section">Admin</div>
-    <a href="/admin/" class="nav-item" target="_blank">
-      <span class="nav-icon">⚙️</span> Django Admin
-    </a>
-    {% endif %}
   </nav>
   <div class="sidebar-footer">
     <div class="user-card">
@@ -359,5 +353,11 @@ Chart.defaults.borderColor = '#1e2d4a';
 Chart.defaults.font.family = "'Space Grotesk', sans-serif";
 </script>
 {% block extra_js %}{% endblock %}
+<script>
+// After logout, a page brought back by the Back button is reloaded from the
+// server, which sends a signed-out visitor to the login page.
+window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
+</script>
+
 </body>
 </html>

@@ -1,0 +1,20 @@
+# Keep secrets and local files out of the Docker image
+.env
+.env.*
+!.env.example
+docker.env
+venv/
+.venv/
+env/
+**/__pycache__
+**/*.py[cod]
+staticfiles/
+media/
+db.sqlite3
+*.sqlite3
+**/*.log
+.git/
+.gitignore
+.vscode/
+.idea/
+*.zip

@@ -7,7 +7,7 @@ A full-stack Django web application that simulates **Federated Learning** for in
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Python 3.11 or higher
+- Python 3.10 – 3.14
 - pip
 - PostgreSQL (running locally, or any server you can reach)
 
@@ -15,6 +15,17 @@ A full-stack Django web application that simulates **Federated Learning** for in
 1. Create an empty database, e.g. `createdb -U postgres fedsecure` (or in pgAdmin)
 2. Copy `.env.example` to `.env`
 3. In `.env`, set `DATABASE_URL=postgres://USER:PASSWORD@localhost:5432/fedsecure`
+
+#### Moving data from an old SQLite `db.sqlite3` (optional)
+If you have data in an old SQLite file that you want to keep:
+```bash
+# 1. With DATABASE_URL pointing at the old file, export the data
+DATABASE_URL=sqlite:///db.sqlite3 python manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e sessions -o data.json
+# 2. With DATABASE_URL in .env pointing at PostgreSQL, create the tables and import
+python manage.py migrate
+python manage.py loaddata data.json
+```
+(On Windows, run `set DATABASE_URL=sqlite:///db.sqlite3` first, then the `dumpdata` command without the prefix, then `set DATABASE_URL=` to clear it.)
 
 ### Option A: One-Command Setup (Linux/Mac)
 ```bash
@@ -55,6 +66,40 @@ Then open: **http://127.0.0.1:8000/**
 
 ---
 
+## 🐳 Run with Docker (app + PostgreSQL together)
+
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/). No Python or PostgreSQL install required.
+
+```bash
+# 1. Create your settings file and change every "change-this" value in it
+copy docker.env.example docker.env        # Windows
+cp docker.env.example docker.env          # Linux / Mac
+
+# 2. Build and start (first time takes a few minutes)
+docker compose up --build
+```
+
+- App (analysts / clients): http://localhost:8000/login/
+- Admin panel: http://localhost:8000/admin/login/ with `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `docker.env`
+- Stop: `Ctrl + C`, or `docker compose down`. Data is kept in the `pgdata` volume
+  (`docker compose down -v` deletes it).
+- Check the database: `docker compose exec web python manage.py check_db`
+
+**Notes**
+- `docker.env` holds your passwords. It is ignored by git and is **not** copied into the image (`.dockerignore`).
+- On a live site (`DEBUG=False`) the demo passwords are never used: if `ADMIN_PASSWORD` /
+  `ANALYST_PASSWORD` are not set, those accounts are simply not created.
+- **Render, one click:** this repo includes `render.yaml`. On render.com choose **New → Blueprint**, pick this
+  repository, enter `ADMIN_PASSWORD` and `ANALYST_PASSWORD`, and click **Apply**. Render creates the website and a
+  free PostgreSQL database and gives you a public `https://….onrender.com` link. With `SHOW_DEMO_LOGIN=True` the
+  login page shows the analyst login so visitors can try the app (the admin login is never shown).
+- **Render by hand** (or any host with a `DATABASE_URL`): deploy the `Dockerfile`, then set `DATABASE_URL`, `SECRET_KEY`,
+  `ADMIN_PASSWORD`, `ANALYST_PASSWORD`. The port, https and host name are picked up automatically on Render.
+  On other https hosts also set `BEHIND_HTTPS_PROXY=True`, `ALLOWED_HOSTS=your.domain` and
+  `CSRF_TRUSTED_ORIGINS=https://your.domain`.
+
+---
+
 ## 🔑 Login Credentials
 
 | Role    | Username | Password   |
@@ -62,7 +107,30 @@ Then open: **http://127.0.0.1:8000/**
 | Admin   | admin    | admin123   |
 | Analyst | analyst  | analyst123 |
 
-Django Admin panel: http://127.0.0.1:8000/admin/
+- **Analysts / clients** sign in on the app login page: http://127.0.0.1:8000/login/
+- **The website admin** signs in only on the Admin Panel login: http://127.0.0.1:8000/admin/login/
+  (the admin account is refused on the app login page)
+
+### 🛠️ Admin panel (admin only)
+- Only the **admin** (superuser) account can open the admin panel. For analysts, clients and logged-out
+  visitors every `/admin/` page shows "Page not found"; only `/admin/login/` opens, for signing in.
+- Admin accounts are hidden from the **Users** list (so they can't be edited or deleted by mistake);
+  change the admin password with **🔑 Change Password** in the top bar.
+- After logging out (app or admin panel), pages are not kept by the browser, so **Back** returns to the login page.
+- From the admin panel you can **add, edit and delete** client nodes, attack logs, federated rounds,
+  model performance, training sessions and users. Every change is saved straight to PostgreSQL.
+- Same design as the FedSecure app: sidebar menu, top bar, stat cards, coloured severity badges and status dots.
+- Extras: search boxes, filters, date navigation and bulk actions (tick rows, then e.g. set selected nodes
+  Offline or set selected logs to Critical / High / Medium / Low).
+- Open it by going to `/admin/login/` and signing in as `admin`.
+- Adding a **Training session** with status *Pending* starts federated training immediately.
+
+### ✅ Check the database
+```bash
+python manage.py check_db
+```
+Shows which database you're connected to, how many rows each table holds, and tests that saving,
+updating and deleting work (the test row is removed afterwards).
 
 ---
 
@@ -112,6 +180,7 @@ fedsecure/
 ├── setup.sh                     # Linux/Mac quick setup
 ├── setup_windows.bat            # Windows quick setup
 ├── .env.example                 # Template for .env (DATABASE_URL, DEBUG)
+├── Dockerfile / docker-compose.yml / docker.env.example   # Docker setup
 │
 ├── fedsecure/                   # Django project config
 │   ├── settings.py
@@ -146,7 +215,7 @@ fedsecure/
 
 | Layer | Technology |
 |-------|-----------|
-| Backend | Django 4.2 (Python) |
+| Backend | Django 5.2 LTS (Python 3.10 – 3.14) |
 | Database | PostgreSQL |
 | Frontend | HTML5 + CSS3 + JavaScript |
 | Charts | Chart.js 4.4 |

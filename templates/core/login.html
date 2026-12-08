@@ -75,10 +75,12 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
       <button type="submit" class="btn">Sign In</button>
     </form>
 
+    {% if demo_login %}
     <div class="demo-creds">
       <div class="demo-title">Demo Credentials</div>
-      <div class="demo-row">Analyst: <span>analyst / analyst123</span></div>
+      <div class="demo-row">Analyst: <span>{{ demo_login.username }} / {{ demo_login.password }}</span></div>
     </div>
+    {% endif %}
   </div>
 
   <div class="privacy-note">
@@ -86,5 +88,6 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
     Only encrypted model updates are shared. {% endcomment %}
   </div>
 </div>
+<script src="{% static 'js/password-toggle.js' %}"></script>
 </body>
 </html>

@@ -5,6 +5,8 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.utils import timezone
+from django.utils.cache import add_never_cache_headers
+from django.views.decorators.cache import never_cache
 from django.db.models import Count, Avg
 from .models import ClientNode, FederatedRound, AttackLog, ModelPerformance, TrainingSession
 from .federated import run_federated_simulation, predict_attack
@@ -25,8 +27,13 @@ def to_js(value):
             .replace('&', '\\u0026'))
 
 
+@never_cache
 def login_view(request):
+    # This login page is for analysts / clients only. The website admin signs in
+    # on the Admin Panel's own login page (/admin/login/), never here.
     if request.user.is_authenticated:
+        if request.user.is_superuser:
+            return redirect('admin:index')
         return redirect('dashboard')
 
     if request.method == 'POST':
@@ -35,23 +42,41 @@ def login_view(request):
 
         user = authenticate(request, username=username, password=password)
 
-        if user is not None:
-            login(request, user)
-
-            # 🔥 Role-based access
-            if user.is_superuser:
-                return redirect('/admin/')   # Admin → Django admin panel
-            else:
-                return redirect('dashboard')  # Analyst → your dashboard
-
-        else:
+        if user is None:
             messages.error(request, 'Invalid credentials. Please try again.')
+        elif user.is_superuser:
+            # Correct admin password, but admins may not use the analyst login.
+            messages.error(request, 'Admin accounts cannot sign in here. '
+                                    'Please use the Admin Panel login at /admin/login/.')
+        else:
+            login(request, user)
+            return redirect('dashboard')
 
-    return render(request, 'core/login.html')
+    return render(request, 'core/login.html', {'demo_login': _demo_login()})
+
+
+def _demo_login():
+    """
+    Analyst login shown in the "Demo Credentials" box on the login page.
+    Shown on your own computer (DEBUG=True), or on a live site only when
+    SHOW_DEMO_LOGIN=True, so visitors can try the app. Never shows admin details.
+    """
+    import os
+    from django.conf import settings
+    if not (settings.DEBUG or os.environ.get('SHOW_DEMO_LOGIN', 'False') == 'True'):
+        return None
+    password = os.environ.get('ANALYST_PASSWORD', '').strip() or ('analyst123' if settings.DEBUG else '')
+    if not password:
+        return None
+    return {'username': os.environ.get('ANALYST_USERNAME', 'analyst').strip() or 'analyst',
+            'password': password}
+
 
 def logout_view(request):
     logout(request)
-    return redirect('login')
+    response = redirect('login')
+    add_never_cache_headers(response)
+    return response
 
 
 @login_required
@@ -191,7 +216,12 @@ def attack_logs(request):
     if type_filter:
         logs = logs.filter(attack_type=type_filter)
     if client_filter:
-        logs = logs.filter(client__id=client_filter)
+        # Ignore a non-numeric client id in the URL (e.g. ?client=abc)
+        # instead of crashing with a 500 error.
+        if client_filter.isdigit():
+            logs = logs.filter(client__id=int(client_filter))
+        else:
+            client_filter = ''
 
     all_clients = ClientNode.objects.all()
     context = {
@@ -287,9 +317,12 @@ def api_dashboard_stats(request):
 def api_add_client(request):
     try:
         data = json.loads(request.body)
+        # Fall back to defaults when the name or IP is missing or left blank.
+        name = str(data.get('name') or '').strip()[:100] or f'Client {ClientNode.objects.count()+1}'
+        ip = str(data.get('ip') or '').strip()[:50] or '192.168.1.1'
         client = ClientNode.objects.create(
-            name=data.get('name', f'Client {ClientNode.objects.count()+1}'),
-            ip_address=data.get('ip', '192.168.1.1'),
+            name=name,
+            ip_address=ip,
             local_samples=random.randint(3000, 8000),
             local_accuracy=round(random.uniform(88, 97), 1),
             status='active',
