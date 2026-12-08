@@ -4,7 +4,7 @@
 {% block page_sub %}All intrusion events detected across federated nodes{% endblock %}
 
 {% block topbar_actions %}
-<button class="btn btn-ghost btn-sm" onclick="simulateAttack()">⚡ Simulate Attack</button>
+{% if can_edit %}<button class="btn btn-ghost btn-sm" onclick="simulateAttack()">⚡ Simulate Attack</button>{% else %}<span class="badge badge-blue" title="Your account can view everything but only the admin can make changes">👁 View only</span>{% endif %}
 {% endblock %}
 
 {% block extra_head %}

@@ -29,12 +29,11 @@ def to_js(value):
 
 @never_cache
 def login_view(request):
-    # This login page is for analysts / clients only. The website admin signs in
-    # on the Admin Panel's own login page (/admin/login/), never here.
+    # One login page for everyone:
+    #   - the website admin (superuser) goes to the Admin Panel,
+    #   - analysts / clients go to the dashboard (view-only).
     if request.user.is_authenticated:
-        if request.user.is_superuser:
-            return redirect('admin:index')
-        return redirect('dashboard')
+        return redirect(_home_for(request.user, request.GET.get('next')))
 
     if request.method == 'POST':
         username = request.POST.get('username')
@@ -44,15 +43,36 @@ def login_view(request):
 
         if user is None:
             messages.error(request, 'Invalid credentials. Please try again.')
-        elif user.is_superuser:
-            # Correct admin password, but admins may not use the analyst login.
-            messages.error(request, 'Admin accounts cannot sign in here. '
-                                    'Please use the Admin Panel login at /admin/login/.')
         else:
             login(request, user)
-            return redirect('dashboard')
+            return redirect(_home_for(user, request.POST.get('next') or request.GET.get('next')))
 
-    return render(request, 'core/login.html', {'demo_login': _demo_login()})
+    return render(request, 'core/login.html', {'demo_login': _demo_login(),
+                                               'next': request.GET.get('next', '')})
+
+
+def _home_for(user, next_url=None):
+    """Where to send a user after login: a safe ?next= page, else their home page."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts=None) and next_url.startswith('/'):
+        # Only the admin may be sent into the admin panel.
+        if user.is_superuser or not next_url.startswith('/admin/'):
+            return next_url
+    return '/admin/' if user.is_superuser else '/dashboard/'
+
+
+def admin_only(view):
+    """Analysts / clients are view-only: only the admin may change data."""
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            msg = 'View-only account: only the admin can make changes.'
+            return JsonResponse({'success': False, 'status': 'error', 'error': msg, 'message': msg},
+                                status=403)
+        return view(request, *args, **kwargs)
+    return wrapped
 
 
 def _demo_login():
@@ -271,6 +291,7 @@ def performance(request):
 
 @login_required
 @require_POST
+@admin_only
 def api_run_training(request):
     try:
         data = json.loads(request.body)
@@ -314,6 +335,7 @@ def api_dashboard_stats(request):
 
 @login_required
 @require_POST
+@admin_only
 def api_add_client(request):
     try:
         data = json.loads(request.body)
@@ -334,6 +356,7 @@ def api_add_client(request):
 
 @login_required
 @require_POST
+@admin_only
 def api_simulate_attack(request):
     """Simulate a random attack on a random client"""
     clients = ClientNode.objects.filter(status='active')

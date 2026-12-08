@@ -277,7 +277,7 @@ tr:hover td{background:rgba(255,255,255,0.02);color:var(--text)}
       <div class="user-avatar">{{ user.username|first|upper }}</div>
       <div>
         <div class="user-name">{{ user.username }}</div>
-        <div class="user-role">{% if user.is_superuser %}Admin{% else %}Analyst{% endif %}</div>
+        <div class="user-role">{% if user.is_superuser %}Admin{% else %}Analyst · View only{% endif %}</div>
       </div>
       <a href="/logout/" class="logout-btn" title="Logout">⏻</a>
     </div>

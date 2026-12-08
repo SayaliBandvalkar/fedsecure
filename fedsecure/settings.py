@@ -79,6 +79,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'core.context_processors.permissions',
             ],
         },
     },
@@ -159,6 +160,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
-# Used by the Admin Panel's logout: back to the admin login page.
-# (The app's own Logout button always goes to /login/.)
-LOGOUT_REDIRECT_URL = '/admin/login/'
+# Everyone (admin included) signs in and out on the one login page.
+LOGOUT_REDIRECT_URL = '/login/'

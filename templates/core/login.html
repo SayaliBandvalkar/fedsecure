@@ -64,6 +64,7 @@ body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-ser
 
     <form method="post">
       {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <div class="form-group">
         <label class="form-label">Username</label>
         <input type="text" name="username" class="form-control" placeholder="Enter username" autofocus required>
