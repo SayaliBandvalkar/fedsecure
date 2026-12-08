@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% load i18n log %}
+
+{% block bodyclass %}{{ block.super }} dashboard fs-home{% endblock %}
+{% block coltype %}fs-colfull{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}<h1 class="fs-page-title">⚙️ Admin Panel</h1>{% endblock %}
+{% block content_subtitle %}<div class="fs-page-sub">Manage all FedSecure data — every change is saved to the database</div>{% endblock %}
+
+{% block content %}
+<!-- STAT CARDS (same style as the app dashboard) -->
+<div class="fs-stat-grid">
+  {% for s in fs_stats %}
+  <a class="fs-stat-card" href="{{ s.url }}">
+    <div class="fs-stat-label">{{ s.label }}</div>
+    <div class="fs-stat-value">{{ s.value }}</div>
+    <span class="fs-badge fs-badge-{{ s.color }}">{{ s.badge }}</span>
+    <div class="fs-stat-icon">{{ s.icon }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if fs_db %}
+<div class="fs-db-banner">
+  <span class="fs-pulse-dot"></span>
+  <span>Connected to <strong>{{ fs_db.vendor }}</strong> database <code>{{ fs_db.name }}</code></span>
+  <span class="fs-db-note">All changes made in this panel are saved there instantly.</span>
+</div>
+{% endif %}
+
+<div class="fs-home-grid">
+  <!-- DATA CARDS -->
+  <div>
+    {% for group in fs_groups %}
+    <div class="fs-section-head">
+      <div class="fs-chart-title">{{ group.title }}</div>
+      <div class="fs-chart-sub">{{ group.sub }}</div>
+    </div>
+    <div class="fs-model-grid">
+      {% for m in group.models %}
+      <div class="fs-model-card">
+        <div class="fs-model-top">
+          <div class="fs-model-icon fs-tint-{{ m.color }}">{{ m.icon }}</div>
+          <div class="fs-model-count">{{ m.count }}</div>
+        </div>
+        <div class="fs-model-name">{{ m.name }}</div>
+        <div class="fs-model-desc">{{ m.desc }}</div>
+        <div class="fs-model-actions">
+          <a class="fs-btn fs-btn-ghost fs-btn-sm" href="{{ m.list_url }}">View all</a>
+          <a class="fs-btn fs-btn-primary fs-btn-sm" href="{{ m.add_url }}">＋ Add</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- RECENT ACTIVITY -->
+  <div class="fs-card fs-activity">
+    <div class="fs-chart-header">
+      <div>
+        <div class="fs-chart-title">Recent Activity</div>
+        <div class="fs-chart-sub">Your latest add / edit / delete actions</div>
+      </div>
+    </div>
+    {% get_admin_log 10 as admin_log for_user user %}
+    {% if not admin_log %}
+      <div class="fs-empty">No changes yet</div>
+    {% else %}
+      {% for entry in admin_log %}
+      <div class="fs-alert-item">
+        <span class="fs-alert-dot {% if entry.is_addition %}add{% elif entry.is_change %}change{% else %}delete{% endif %}"></span>
+        <div class="fs-alert-text">
+          {% if entry.is_deletion or not entry.get_admin_url %}
+            <strong>{{ entry.object_repr|truncatechars:40 }}</strong>
+          {% else %}
+            <a href="{{ entry.get_admin_url }}"><strong>{{ entry.object_repr|truncatechars:40 }}</strong></a>
+          {% endif %}
+          <div class="fs-alert-meta">
+            {% if entry.is_addition %}Added{% elif entry.is_change %}Edited{% else %}Deleted{% endif %}
+            · {% if entry.content_type %}{{ entry.content_type.name|capfirst }}{% else %}Unknown{% endif %}
+          </div>
+        </div>
+        <span class="fs-alert-time">{{ entry.action_time|date:"H:i" }}</span>
+      </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

@@ -1,0 +1,39 @@
+# Render Blueprint: creates the FedSecure website + a PostgreSQL database.
+# On render.com: New -> Blueprint -> pick this repository -> fill in the passwords.
+databases:
+  - name: fedsecure-db
+    plan: free              # free PostgreSQL (Render deletes free databases after 30 days)
+    databaseName: fedsecure
+    user: fedsecure
+
+services:
+  - type: web
+    name: fedsecure
+    runtime: docker         # builds the Dockerfile in this repository
+    plan: free              # free web service (sleeps after 15 min without visitors)
+    healthCheckPath: /login/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: fedsecure-db
+          property: connectionString
+      - key: DB_SSLMODE
+        value: prefer           # use SSL to the database when available
+      - key: SECRET_KEY
+        generateValue: true     # Render creates a long random key
+      - key: DEBUG
+        value: "False"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false             # Render asks you for this when you create the Blueprint
+      - key: ANALYST_USERNAME
+        value: analyst
+      - key: ANALYST_PASSWORD
+        sync: false             # Render asks you for this too
+      - key: SHOW_DEMO_LOGIN
+        value: "True"           # show the analyst login on the login page so anyone can try it
+      - key: SEED_DEMO_DATA
+        value: "True"           # add demo clients / rounds / attacks on first start
+      - key: GUNICORN_WORKERS
+        value: "2"              # the free plan has 512 MB memory

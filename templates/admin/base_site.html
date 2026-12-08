@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{# Logo in the top bar only on pages without the sidebar (login / logged out) #}
+{% block branding %}
+{% if not has_permission %}
+<a class="fs-brand" href="{% url 'admin:index' %}">
+  <span class="fs-logo-icon"><img src="{% static 'favicon.svg' %}" alt="FedSecure"></span>
+  <span>
+    <span class="fs-logo-text">FedSecure</span>
+    <span class="fs-logo-sub">ADMIN PANEL</span>
+  </span>
+</a>
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

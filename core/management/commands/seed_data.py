@@ -2,6 +2,7 @@
 Management command to seed the database with demo data.
 Run: python manage.py seed_data
 """
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from core.models import ClientNode, FederatedRound, AttackLog, ModelPerformance
@@ -18,17 +19,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write('🚀 Seeding FedSecure database...')
 
-        # Create superuser
-        if not User.objects.filter(username='admin').exists():
-            User.objects.create_superuser('admin', 'admin@fedsecure.local', 'admin123')
-            self.stdout.write('✅ Created admin user (admin/admin123)')
-        else:
-            self.stdout.write('ℹ️  Admin user already exists')
-
-        # Create demo user
-        if not User.objects.filter(username='analyst').exists():
-            User.objects.create_user('analyst', 'analyst@fedsecure.local', 'analyst123')
-            self.stdout.write('✅ Created analyst user (analyst/analyst123)')
+        # Users: same rules as create_default_users (demo passwords only when DEBUG=True,
+        # otherwise ADMIN_PASSWORD / ANALYST_PASSWORD from the environment).
+        call_command('create_default_users', stdout=self.stdout)
 
         # Create clients
         client_data = [
@@ -65,8 +58,8 @@ class Command(BaseCommand):
         self.stdout.write('\n' + '='*50)
         self.stdout.write('✅ Database seeded successfully!')
         self.stdout.write('='*50)
-        self.stdout.write('🔑 Login credentials:')
-        self.stdout.write('   Admin:    admin / admin123')
-        self.stdout.write('   Analyst:  analyst / analyst123')
+        self.stdout.write('🔑 Login (demo passwords apply only when DEBUG=True):')
+        self.stdout.write('   Admin:    admin / admin123   -> http://127.0.0.1:8000/admin/login/')
+        self.stdout.write('   Analyst:  analyst / analyst123 -> http://127.0.0.1:8000/login/')
         self.stdout.write('🌐 Start server: python manage.py runserver')
         self.stdout.write('🔗 Open: http://127.0.0.1:8000/')

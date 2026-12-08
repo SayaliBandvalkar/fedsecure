@@ -23,6 +23,25 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
 ]
+# Extra host names, comma separated, e.g. ALLOWED_HOSTS=fedsecure.example.com,10.0.0.5
+ALLOWED_HOSTS += [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+
+# Sites served over https need their address here for logins/forms to work,
+# e.g. CSRF_TRUSTED_ORIGINS=https://fedsecure.example.com
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+
+# Render sets RENDER_EXTERNAL_HOSTNAME automatically.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host:
+    ALLOWED_HOSTS.append(_render_host)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
+
+# Behind an https proxy (Render, Railway, nginx...), trust its "this was https" header.
+# Turned on automatically on Render, or with BEHIND_HTTPS_PROXY=True.
+if _render_host or os.environ.get("BEHIND_HTTPS_PROXY", "False") == "True":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -41,6 +60,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Admin panel for the website admin only + no cached pages after logout
+    'core.middleware.AdminOnlyAndNoCacheMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -69,6 +90,18 @@ WSGI_APPLICATION = 'fedsecure.wsgi.application'
 # or in a local .env file, e.g.
 #   DATABASE_URL=postgres://postgres:yourpassword@localhost:5432/fedsecure
 DATABASE_URL = os.environ.get("DATABASE_URL")
+# docker-compose: no DATABASE_URL, but POSTGRES_HOST/USER/PASSWORD/DB are set.
+if not DATABASE_URL and os.environ.get("POSTGRES_HOST"):
+    from urllib.parse import quote
+
+    def _q(name, default=""):
+        return quote(os.environ.get(name, default), safe="")
+
+    DATABASE_URL = (
+        f"postgres://{_q('POSTGRES_USER', 'postgres')}:{_q('POSTGRES_PASSWORD')}"
+        f"@{os.environ['POSTGRES_HOST']}:{os.environ.get('POSTGRES_PORT', '5432')}"
+        f"/{_q('POSTGRES_DB', 'fedsecure')}"
+    )
 if not DATABASE_URL:
     raise ImproperlyConfigured(
         "DATABASE_URL is not set. Copy .env.example to .env and fill in your "
@@ -78,10 +111,16 @@ if not DATABASE_URL:
 DATABASES = {
     "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600)
 }
-# Require SSL for remote databases (e.g. Render), but not for a local server,
-# which usually has SSL turned off.
-if DATABASES["default"].get("HOST") not in ("localhost", "127.0.0.1", "", None):
-    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = "require"
+# Encrypted (SSL) database connection:
+#  - DB_SSLMODE in the environment wins (e.g. "disable" for the PostgreSQL
+#    container in docker-compose, "require" for a cloud database);
+#  - otherwise SSL is required for remote databases (e.g. Render) but not for
+#    a server on this computer, which usually has SSL turned off.
+_sslmode = os.environ.get("DB_SSLMODE")
+if not _sslmode and DATABASES["default"].get("HOST") not in ("localhost", "127.0.0.1", "", None):
+    _sslmode = "require"
+if _sslmode:
+    DATABASES["default"].setdefault("OPTIONS", {})["sslmode"] = _sslmode
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -102,9 +141,14 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Before that (e.g. a plain local `runserver`), fall back to plain storage so
 # pages don't crash with "Missing staticfiles manifest entry".
 if "collectstatic" in sys.argv or (STATIC_ROOT / "staticfiles.json").exists():
-    STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    _STATIC_BACKEND = "fedsecure.storage.ForgivingManifestStaticFilesStorage"
 else:
-    STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+    _STATIC_BACKEND = "django.contrib.staticfiles.storage.StaticFilesStorage"
+# Django 5.x uses STORAGES (the old STATICFILES_STORAGE setting was removed).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": _STATIC_BACKEND},
+}
 # Let WhiteNoise also serve files straight from static/ (works with DEBUG off).
 WHITENOISE_USE_FINDERS = True
 
@@ -115,4 +159,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
-LOGOUT_REDIRECT_URL = '/login/'
+# Used by the Admin Panel's logout: back to the admin login page.
+# (The app's own Logout button always goes to /login/.)
+LOGOUT_REDIRECT_URL = '/admin/login/'

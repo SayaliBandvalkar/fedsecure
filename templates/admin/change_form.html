@@ -1,0 +1,7 @@
+{% extends "admin/change_form.html" %}
+{% load admin_modify %}
+{# Show the "History" button in the FedSecure top bar instead of above the form #}
+{% block object-tools %}{% endblock %}
+{% block fs-actions %}
+  {% if change and not is_popup %}<ul class="object-tools fs-top-tools">{% change_form_object_tools %}</ul>{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@ __pycache__/
 *.pyc
 *.pyo
 
-# Database
+# Old local database files (the project now uses PostgreSQL)
 db.sqlite3
 
 # Generated files
@@ -21,3 +21,6 @@ media/uploads/*
 
 # Logs
 *.log
+
+# Docker settings with passwords
+docker.env
