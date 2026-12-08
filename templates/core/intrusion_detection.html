@@ -6,6 +6,8 @@
 {% block extra_head %}
 <style>
 .detection-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:900px){.detection-grid{grid-template-columns:1fr;gap:16px}}
+@media(max-width:480px){.feature-grid{grid-template-columns:1fr}.score-label{width:80px}}
 .input-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
 .result-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column}
 .result-placeholder{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--text3);padding:40px 0}
@@ -189,7 +191,7 @@
   <div class="chart-header">
     <div class="chart-title"> How the Detection Works</div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:8px">
+  <div class="grid-4" style="margin-top:8px">
     <div style="text-align:center;padding:16px;background:var(--bg3);border-radius:8px">
       <div style="font-size:28px;margin-bottom:8px">📥</div>
       <div style="font-size:13px;font-weight:600;margin-bottom:4px">Input Features</div>

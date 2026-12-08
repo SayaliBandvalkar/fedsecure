@@ -9,7 +9,7 @@
 .training-panel-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
 .rounds-config{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end}
 .round-input{display:flex;align-items:center;gap:16px}
-.round-slider{-webkit-appearance:none;width:200px;height:6px;border-radius:3px;background:var(--border2);outline:none}
+.round-slider{-webkit-appearance:none;width:200px;max-width:100%;flex:1 1 140px;height:6px;border-radius:3px;background:var(--border2);outline:none}
 .round-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer}
 .progress-section{display:none}
 .progress-section.show{display:block}
@@ -30,6 +30,17 @@
 .round-metrics{display:flex;gap:16px;font-size:12px;color:var(--text3);font-family:'JetBrains Mono',monospace;width:280px}
 .round-metric{flex:1; text-align:center}
 .round-metric strong{display:block;color:var(--text);font-size:13px}
+@media(max-width:700px){
+  .rounds-config{grid-template-columns:1fr}
+  .rounds-config .btn{width:100%;justify-content:center}
+  .round-head{display:none !important}
+  .round-row{flex-wrap:wrap;gap:8px 10px}
+  .round-num{width:auto}
+  .round-acc{flex:1 1 60%}
+  .round-metrics{width:100%;order:3}
+  .round-row .round-clients{width:auto;order:2}
+  .round-row .round-clients::after{content:' clients'}
+}
 .round-clients{width:60px;text-align:center;font-size:12px;color:var(--text3)}
 </style>
 {% endblock %}
@@ -97,7 +108,7 @@
   </div>
   {% if rounds %}
   <div style="margin-top:8px">
-    <div style="display:flex;padding:10px 16px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border)">
+    <div class="round-head" style="display:flex;padding:10px 16px;font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border)">
       <div style="width:60px">Round</div>
       <div style="flex:1">Accuracy</div>
       <div style="width:280px;display:flex;gap:16px">
